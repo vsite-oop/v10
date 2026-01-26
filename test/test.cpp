@@ -35,7 +35,10 @@ namespace all_tests
 		TEST_METHOD(test_02a)
 		{
 			std::vector<int> v(10);
-			std::iota(v.begin(), v.end(), 1);
+			int val = 1;
+			std::generate(v.begin(), v.end(), [&]() {
+				return val++;
+				});
 			Assert::AreEqual(10ull, v.size());
 			Assert::IsTrue(std::is_sorted(v.cbegin(), v.cend()));
 			Assert::AreEqual(1, v[0]);
@@ -69,11 +72,14 @@ namespace all_tests
 			int x[] = { 3, 5, 10 };
 			std::vector<int> y = { 4, 12, 10 };
 			std::vector<double> d;
-
-			std::transform(std::begin(x), std::end(x), y.begin(),
+			std::transform(
+				std::begin(x), std::end(x),
+				std::begin(y),
 				std::back_inserter(d),
-				[](int a, int b) { return std::sqrt(a * a + b * b); });
-
+				[](int a, int b) {
+					return std::hypot(a, b);
+				}
+			);
 			Assert::AreEqual(3ull, d.size());
 			Assert::AreEqual(5., d[0]);
 			Assert::AreEqual(13., d[1]);
@@ -214,13 +220,14 @@ namespace all_tests
 		{
 			std::vector<int> atp_points{ 8445, 7480, 6220, 5300, 5285 };
 			// the most interesting match is the one with the smallest difference
-			auto smallest_difference = std::inner_product(
-				atp_points.begin(), atp_points.end() - 1,
-				atp_points.begin() + 1,
-				std::numeric_limits<int>::max(),
-				[](int a, int b) { return std::min(a, b); },
+			std::vector<int> diffs(atp_points.size());
+			std::adjacent_difference(
+				atp_points.begin(),
+				atp_points.end(),
+				diffs.begin(),
 				[](int a, int b) { return std::abs(a - b); }
 			);
+			auto smallest_difference = *std::min_element(diffs.begin() + 1, diffs.end());
 			Assert::AreEqual(15, smallest_difference);
 		}
 	};
